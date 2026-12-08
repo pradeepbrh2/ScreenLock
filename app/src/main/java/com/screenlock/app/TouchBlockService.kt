@@ -68,6 +68,14 @@ class TouchBlockService : Service() {
         }
     }
 
+    private fun setLockActive(active: Boolean) {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_LOCK_ACTIVE, active)
+            .apply()
+        ScreenLockTileService.requestRefresh(this)
+    }
+
     private fun stopLock() {
         blockerView?.let { view ->
             try {
@@ -149,13 +157,6 @@ class TouchBlockService : Service() {
             context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
                 .getBoolean(KEY_LOCK_ACTIVE, false)
 
-        private fun setLockActive(active: Boolean) {
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                .edit()
-                .putBoolean(KEY_LOCK_ACTIVE, active)
-                .apply()
-            ScreenLockTileService.requestRefresh(this)
-        }
     }
 }
 
