@@ -60,6 +60,7 @@ class TouchBlockService : Service() {
         try {
             windowManager.addView(view, params)
             blockerView = view
+            setLockActive(true)
         } catch (_: SecurityException) {
             stopSelf()
         } catch (_: WindowManager.BadTokenException) {
@@ -76,6 +77,7 @@ class TouchBlockService : Service() {
             }
         }
         blockerView = null
+        setLockActive(false)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -131,6 +133,7 @@ class TouchBlockService : Service() {
             }
         }
         blockerView = null
+        setLockActive(false)
         super.onDestroy()
     }
 
@@ -139,6 +142,20 @@ class TouchBlockService : Service() {
         const val ACTION_STOP = "com.screenlock.app.action.STOP"
         private const val CHANNEL_ID = "screen_lock_active"
         private const val NOTIFICATION_ID = 4101
+        private const val PREFS_NAME = "screen_lock_state"
+        private const val KEY_LOCK_ACTIVE = "lock_active"
+
+        fun isLockActive(context: android.content.Context): Boolean =
+            context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(KEY_LOCK_ACTIVE, false)
+
+        private fun setLockActive(active: Boolean) {
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_LOCK_ACTIVE, active)
+                .apply()
+            ScreenLockTileService.requestRefresh(this)
+        }
     }
 }
 
