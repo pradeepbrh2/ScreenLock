@@ -164,25 +164,39 @@ private class LockOverlayView(
     context: android.content.Context,
     private val onUnlock: () -> Unit
 ) : View(context) {
-    private val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(12, 0, 0, 0)
-    }
+    private val density = resources.displayMetrics.density
+    private val prefs = context.getSharedPreferences("screen_lock_state", MODE_PRIVATE)
+    private val iconRadius get() = dp(31f)
+    private val hitRadius get() = dp(58f)
+    private val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+
+    // Semi-transparent control: visible, but less intrusive over video content.
     private val circle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(205, 30, 30, 35)
+        color = Color.argb(112, 22, 25, 38)
     }
     private val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = Color.argb(178, 255, 255, 255)
         style = Paint.Style.STROKE
-        strokeWidth = dp(3f)
+        strokeWidth = dp(2.8f)
         strokeCap = Paint.Cap.ROUND
     }
+    private val hint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(150, Color.WHITE)
+        textSize = dp(10f)
+        textAlign = Paint.Align.CENTER
+    }
 
+    private var iconX = Float.NaN
+    private var iconY = Float.NaN
+    private var downX = 0f
+    private var downY = 0f
+    private var downIconX = 0f
+    private var downIconY = 0f
+    private var dragging = false
+    private var trackingControl = false
     private var firstTapAt = 0L
     private var firstTapX = 0f
     private var firstTapY = 0f
-    private val density = resources.displayMetrics.density
-    private val iconRadius get() = dp(34f)
-    private val hitRadius get() = dp(62f)
 
     init {
         setBackgroundColor(Color.TRANSPARENT)
@@ -190,66 +204,115 @@ private class LockOverlayView(
         isFocusable = false
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (!iconX.isFinite() || !iconY.isFinite()) {
+            iconX = prefs.getFloat(KEY_ICON_X, Float.NaN).takeIf { it.isFinite() } ?: w / 2f
+            iconY = prefs.getFloat(KEY_ICON_Y, Float.NaN).takeIf { it.isFinite() } ?: h / 2f
+        }
+        clampIconPosition()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), shade)
-        val cx = width / 2f
-        val cy = height / 2f
-        canvas.drawCircle(cx, cy, iconRadius, circle)
+        if (!iconX.isFinite() || !iconY.isFinite()) return
 
+        canvas.drawCircle(iconX, iconY, iconRadius, circle)
         val body = RectF(
-            cx - dp(12f), cy - dp(2f),
-            cx + dp(12f), cy + dp(16f)
+            iconX - dp(11f), iconY - dp(2f),
+            iconX + dp(11f), iconY + dp(15f)
         )
         canvas.drawRoundRect(body, dp(3f), dp(3f), glyph)
         canvas.drawArc(
-            cx - dp(8f), cy - dp(13f),
-            cx + dp(8f), cy + dp(5f),
+            iconX - dp(7.5f), iconY - dp(13f),
+            iconX + dp(7.5f), iconY + dp(4f),
             180f, 180f, false, glyph
         )
-
-        val hint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = dp(11f)
-            textAlign = Paint.Align.CENTER
-        }
-        canvas.drawText("DOUBLE TAP", cx, cy + dp(54f), hint)
+        canvas.drawText("DOUBLE TAP", iconX, iconY + dp(48f), hint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_UP) {
-            val cx = width / 2f
-            val cy = height / 2f
-            val dx = event.x - cx
-            val dy = event.y - cy
-            val inUnlockZone = dx * dx + dy * dy <= hitRadius * hitRadius
-
-            if (inUnlockZone) {
-                val now = SystemClock.uptimeMillis()
-                val isDoubleTap =
-                    now - firstTapAt <= DOUBLE_TAP_TIMEOUT_MS &&
-                        abs(event.x - firstTapX) < hitRadius &&
-                        abs(event.y - firstTapY) < hitRadius
-
-                if (isDoubleTap) {
-                    firstTapAt = 0L
-                    onUnlock()
-                } else {
-                    firstTapAt = now
-                    firstTapX = event.x
-                    firstTapY = event.y
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                trackingControl = distanceSquared(event.x, event.y, iconX, iconY) <= hitRadius * hitRadius
+                dragging = false
+                if (trackingControl) {
+                    downX = event.x
+                    downY = event.y
+                    downIconX = iconX
+                    downIconY = iconY
                 }
-            } else {
-                firstTapAt = 0L
+                return true
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (trackingControl) {
+                    val dx = event.x - downX
+                    val dy = event.y - downY
+                    if (dragging || dx * dx + dy * dy > touchSlop * touchSlop) {
+                        dragging = true
+                        iconX = downIconX + dx
+                        iconY = downIconY + dy
+                        clampIconPosition()
+                        invalidate()
+                    }
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_UP -> {
+                if (trackingControl) {
+                    if (dragging) {
+                        prefs.edit().putFloat(KEY_ICON_X, iconX).putFloat(KEY_ICON_Y, iconY).apply()
+                        firstTapAt = 0L
+                    } else {
+                        val now = SystemClock.uptimeMillis()
+                        val isDoubleTap = now - firstTapAt <= DOUBLE_TAP_TIMEOUT_MS &&
+                            distanceSquared(event.x, event.y, firstTapX, firstTapY) <= hitRadius * hitRadius
+                        if (isDoubleTap) {
+                            firstTapAt = 0L
+                            onUnlock()
+                        } else {
+                            firstTapAt = now
+                            firstTapX = event.x
+                            firstTapY = event.y
+                        }
+                    }
+                } else {
+                    firstTapAt = 0L
+                }
+                trackingControl = false
+                dragging = false
+                return true
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                trackingControl = false
+                dragging = false
+                return true
             }
         }
         // Consume every touch so the app underneath never receives it.
         return true
     }
 
+    private fun clampIconPosition() {
+        val margin = hitRadius
+        iconX = iconX.coerceIn(margin, (width - margin).coerceAtLeast(margin))
+        iconY = iconY.coerceIn(margin, (height - margin).coerceAtLeast(margin))
+    }
+
+    private fun distanceSquared(x1: Float, y1: Float, x2: Float, y2: Float): Float {
+        val dx = x1 - x2
+        val dy = y1 - y2
+        return dx * dx + dy * dy
+    }
+
     private fun dp(value: Float): Float = value * density
 
     private companion object {
         const val DOUBLE_TAP_TIMEOUT_MS = 650L
+        const val KEY_ICON_X = "lock_icon_x"
+        const val KEY_ICON_Y = "lock_icon_y"
     }
 }
