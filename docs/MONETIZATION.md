@@ -170,3 +170,26 @@ Do not optimize ad impressions at the expense of retention, trust, or reliable e
 - Backend account system: not required for the initial lifetime purchase; reassess only if cross-platform/cloud features become necessary.
 - Automatic call detection: not part of monetization MVP; assess technical feasibility, user consent, and Play policy separately.
 - Exact Pro feature list: validate demand and usability before locking the final store description.
+
+## Primary physical test device: OnePlus 12
+
+The first physical-device acceptance target is the OnePlus 12 (India variant, if applicable). Record the exact Android version, OxygenOS version/build number, security patch, and model variant in every test report; menu labels and background-management behaviour can vary by software release.
+
+### OnePlus 12 test checklist
+
+- Install the debug build and launch the app.
+- Grant Screen Lock the special app access for **Display over other apps**. On OxygenOS 14 documentation, the path is Settings > Apps > Special app access > Display over other apps; verify the exact path on the installed OS build.
+- Start the lock from the app and verify the overlay appears above a foreground video app.
+- Verify touches are blocked, while the double-tap unlock gesture remains responsive.
+- Verify the foreground notification's emergency Stop action removes the overlay immediately.
+- Add Screen Lock to Quick Settings, then test tile activation/deactivation and state refresh.
+- Test after switching apps, returning to the launcher, locking/unlocking the phone, rotating the device, and receiving a call.
+- Test after force-stopping the app, swiping it from Recents, and rebooting; document expected versus observed behaviour. Do not assume the service should auto-start after reboot.
+- If the OS exposes battery/background or auto-launch controls for the app, test default settings first, then repeat with the least restrictive supported setting. Document the exact labels shown on the device.
+- Repeat key tests after an OS update.
+
+### Device test report template
+
+Record: date/time; device model/region; Android version; OxygenOS version/build; app commit and APK version; permission state; battery/background settings; test case; expected result; actual result; pass/fail; reproduction notes; logcat or screen recording where useful.
+
+**Release gate:** do not call OnePlus 12 support verified until the overlay, unlock, emergency stop, Quick Settings tile, and lifecycle scenarios pass on the physical handset. Emulator/CI success is not a substitute.
