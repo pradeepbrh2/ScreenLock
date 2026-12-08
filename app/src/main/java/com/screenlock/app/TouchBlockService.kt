@@ -154,7 +154,7 @@ class TouchBlockService : Service() {
         private const val KEY_LOCK_ACTIVE = "lock_active"
 
         fun isLockActive(context: android.content.Context): Boolean =
-            context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            context.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
                 .getBoolean(KEY_LOCK_ACTIVE, false)
 
     }
