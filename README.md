@@ -9,9 +9,11 @@ A native Android application that protects video calls from accidental touches b
 - All touches are consumed instead of reaching the app below
 - Double-tap the central lock control to unlock
 - Ongoing foreground-service notification with emergency Stop lock action
+- Quick Settings tile to toggle the lock without opening the app
+- Tile state synchronized with the foreground lock service
 - No account, network access, analytics, subscription, or duration limit
 
-Automatic call detection and a Quick Settings tile are deliberately out of scope for this first milestone.
+Automatic call detection is not implemented.
 
 ## Requirements
 
@@ -31,8 +33,9 @@ The APK is generated at app/build/outputs/apk/debug/app-debug.apk.
 1. Install and open Screen Lock.
 2. Tap Grant overlay permission and enable Display over other apps in Android Settings.
 3. Return to Screen Lock.
-4. Tap Activate touch lock.
-5. Double-tap the lock symbol in the centre to unlock. The persistent notification also provides an emergency Stop lock action.
+4. Tap Activate touch lock, or add the Screen Lock tile to Quick Settings and use it to toggle the lock.
+5. To add the tile, open Android Quick Settings, tap Edit, and drag Screen Lock into your active tiles.
+6. Double-tap the lock symbol in the centre to unlock. The persistent notification also provides an emergency Stop lock action.
 
 ## Android behavior and limitations
 
@@ -62,7 +65,7 @@ ScreenLock/
 
 ## Roadmap
 
-1. Validate overlay and unlock behavior on a real handset.
-2. Add a Quick Settings tile and improve activation UX.
+1. Validate overlay, Quick Settings tile, and unlock behavior on a real handset.
+2. Add a floating lock control and configurable baby-lock mode.
 3. Explore app-specific call-screen detection with Android accessibility APIs, with transparent disclosure, explicit consent, and Play policy review.
 4. Prepare release signing, accessibility checks, and Play Store compliance review.
