@@ -7,7 +7,8 @@ A native Android application that protects video calls and video watching from a
 - Manual activation from the Screen Lock app
 - Full-screen transparent overlay using Android WindowManager
 - Touches are consumed instead of reaching the app below
-- Double-tap the central lock control to unlock
+- Drag the semi-transparent lock control to any convenient screen position; its position is remembered
+- Double-tap the lock control to unlock
 - Ongoing foreground-service notification with emergency Stop lock action
 - Quick Settings tile to toggle the lock without opening the app
 - Tile state synchronized with the foreground lock service
@@ -48,7 +49,7 @@ The APK is generated at app/build/outputs/apk/debug/app-debug.apk.
 3. Return to Screen Lock.
 4. Tap Activate touch lock, or add the Screen Lock tile to Quick Settings and use it to toggle the lock.
 5. To add the tile, open Android Quick Settings, tap Edit, and drag Screen Lock into your active tiles.
-6. Double-tap the lock symbol in the centre to unlock. The persistent notification also provides an emergency Stop lock action.
+6. Drag the lock symbol away from important video content, then double-tap it to unlock. The persistent notification also provides an emergency Stop lock action.
 
 ## Android behavior and limitations
 
