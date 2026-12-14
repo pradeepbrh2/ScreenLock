@@ -165,7 +165,7 @@ private class LockOverlayView(
     private val onUnlock: () -> Unit
 ) : View(context) {
     private val density = resources.displayMetrics.density
-    private val prefs = context.getSharedPreferences("screen_lock_state", MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("screen_lock_state", android.content.Context.MODE_PRIVATE)
     private val iconRadius get() = dp(31f)
     private val hitRadius get() = dp(58f)
     private val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
@@ -181,7 +181,7 @@ private class LockOverlayView(
         strokeCap = Paint.Cap.ROUND
     }
     private val hint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(150, Color.WHITE)
+        color = Color.argb(150, 255, 255, 255)
         textSize = dp(10f)
         textAlign = Paint.Align.CENTER
     }
